@@ -1,0 +1,59 @@
+/* Font Styles */
+
+*{
+    font-family: 'IBM Plex Sans', sans-serif;
+}
+
+.digital-font{
+    font-family: 'IBM Plex Sans', sans-serif !important;
+    max-width:fit-content!important;
+}
+
+/* Text Colors */
+
+.dark-blue{
+    color: #365b6d!important;
+}
+
+.light-blue{
+    color: #41c1ba!important;
+}
+
+.sky-blue{
+    color: #289dd2!important;
+}
+
+/* Borders */
+.heading-border{
+    border-bottom: 6px solid #365b6d;
+}
+
+/* bg-colors */
+.bg-dark-blue{
+    background-color: #365b6d!important;
+}
+
+/* Laptop & Monitor */
+@media only screen and (min-width:992px)
+{
+    .news-media{
+        height: 50vh!important;
+    }
+    .news-block{
+        min-height: 70vh!important;
+        max-height: 70vh!important;
+    }    
+}
+
+/* Mobile & Pad */
+@media only screen and (max-width:992px)
+{
+    .news-media{
+        height: 27vh;
+    }
+    
+    .news-block{
+        max-height: 55vh!important;
+        min-height: 55vh!important;
+    }    
+}
