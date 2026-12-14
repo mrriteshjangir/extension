@@ -6,25 +6,27 @@ include "./includes/fetch-location.php"; // Fetches the visitor's location data
 // Set the timezone to Asia/Kolkata
 date_default_timezone_set('asia/kolkata');
 
-// Determine the database connection details based on the client's IP address
-if ($_SERVER['SERVER_ADDR'] == $_SERVER['REMOTE_ADDR']) {
-    $username = "root";
-    $password = "";
-} else {
-    $username = "extensio_root";
-    $password = "6ehRO}6hKc5c";
+// Database configuration is supplied by the hosting environment.
+$username = getenv('DB_USER');
+$password = getenv('DB_PASSWORD');
+$dbname = getenv('DB_NAME');
+$servername = getenv('DB_HOST');
+
+// Refuse implicit connection defaults when deployment configuration is missing.
+if ($servername === false || trim($servername) === '' || $username === false || trim($username) === '' || $dbname === false || trim($dbname) === '' || $password === false) {
+    http_response_code(500);
+    exit('Database configuration is missing.');
 }
 
-// Define the remaining database connection details
-$dbname = "extensio_website";
-$servername = "localhost";
-
-// Create a new mysqli connection
-$conn = new mysqli($servername, $username, $password, $dbname);
-
-// Check the connection for errors
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
+try {
+    $conn = new mysqli($servername, $username, $password, $dbname);
+    if (!$conn || $conn->connect_error) {
+        http_response_code(500);
+        exit('Database connection failed.');
+    }
+} catch (mysqli_sql_exception $error) {
+    http_response_code(500);
+    exit('Database connection failed.');
 }
 
 // Start a new PHP session
@@ -33,14 +35,20 @@ session_start();
 // Get the current timestamp
 $createdAt = date("Y-m-d H:i:s");
 
-// Check if the visitor's IP address is already in the database
-$isAny = $conn->query("SELECT * FROM visiter WHERE visiterIp = '$visiterIp'");
+// Store visitor metadata using prepared statements, not interpolated SQL.
+$lookup = $conn->prepare("SELECT 1 FROM visiter WHERE visiterIp = ? LIMIT 1");
+$lookup->bind_param("s", $visiterIp);
+$lookup->execute();
+$lookup->store_result();
+$exists = $lookup->num_rows > 0;
+$lookup->close();
 
-// If the visitor's IP is not in the database, add a new row
-if ($isAny->num_rows < 1) {
-    $conn->query("INSERT INTO visiter(visiterIp,visiterCity,visiterRegion,visiterCountry,visiterPostal,visiterLatitude,visiterLongitude,createdAt)VALUES('$visiterIp','$visiterCity','$visiterRegion','$visiterCountry',$visiterPostal,$visiterLatitude,$visiterLongitude,'$createdAt')");
-} 
-// If the visitor's IP is already in the database, update the existing row
-else {
-    $conn->query("UPDATE visiter SET visiterCity = '$visiterCity', visiterRegion = '$visiterRegion', visiterCountry = '$visiterCountry', visiterPostal = $visiterPostal, visiterLatitude = $visiterLatitude, visiterLongitude = $visiterLongitude ,createdAt = '$createdAt' WHERE visiterIp = '$visiterIp'");
+if (!$exists) {
+    $stmt = $conn->prepare("INSERT INTO visiter(visiterIp,visiterCity,visiterRegion,visiterCountry,visiterPostal,visiterLatitude,visiterLongitude,createdAt) VALUES(?,?,?,?,?,?,?,?)");
+    $stmt->bind_param("sssssdds", $visiterIp, $visiterCity, $visiterRegion, $visiterCountry, $visiterPostal, $visiterLatitude, $visiterLongitude, $createdAt);
+} else {
+    $stmt = $conn->prepare("UPDATE visiter SET visiterCity = ?, visiterRegion = ?, visiterCountry = ?, visiterPostal = ?, visiterLatitude = ?, visiterLongitude = ?, createdAt = ? WHERE visiterIp = ?");
+    $stmt->bind_param("ssssddss", $visiterCity, $visiterRegion, $visiterCountry, $visiterPostal, $visiterLatitude, $visiterLongitude, $createdAt, $visiterIp);
 }
+$stmt->execute();
+$stmt->close();
