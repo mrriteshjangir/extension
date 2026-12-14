@@ -12,11 +12,19 @@ $password = getenv('DB_PASSWORD');
 $dbname = getenv('DB_NAME');
 $servername = getenv('DB_HOST');
 
-// Create a new mysqli connection
-$conn = new mysqli($servername, $username, $password, $dbname);
+// Refuse implicit connection defaults when deployment configuration is missing.
+if ($servername === false || trim($servername) === '' || $username === false || trim($username) === '' || $dbname === false || trim($dbname) === '' || $password === false) {
+    http_response_code(500);
+    exit('Database configuration is missing.');
+}
 
-// Check the connection for errors
-if ($conn->connect_error) {
+try {
+    $conn = new mysqli($servername, $username, $password, $dbname);
+    if (!$conn || $conn->connect_error) {
+        http_response_code(500);
+        exit('Database connection failed.');
+    }
+} catch (mysqli_sql_exception $error) {
     http_response_code(500);
     exit('Database connection failed.');
 }
