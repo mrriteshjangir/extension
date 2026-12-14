@@ -29,7 +29,7 @@ $response = $rapidApiKey !== '' ? curl_exec($curl) : false;
 $err = curl_error($curl);
 
 // Close the cURL session
-curl_close($curl);
+unset($curl);
 
 // If there's an error, display it. Otherwise, display the news data
 if ($err) {
