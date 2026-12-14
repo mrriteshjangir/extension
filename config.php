@@ -27,14 +27,20 @@ session_start();
 // Get the current timestamp
 $createdAt = date("Y-m-d H:i:s");
 
-// Check if the visitor's IP address is already in the database
-$isAny = $conn->query("SELECT * FROM visiter WHERE visiterIp = '$visiterIp'");
+// Store visitor metadata using prepared statements, not interpolated SQL.
+$lookup = $conn->prepare("SELECT 1 FROM visiter WHERE visiterIp = ? LIMIT 1");
+$lookup->bind_param("s", $visiterIp);
+$lookup->execute();
+$lookup->store_result();
+$exists = $lookup->num_rows > 0;
+$lookup->close();
 
-// If the visitor's IP is not in the database, add a new row
-if ($isAny->num_rows < 1) {
-    $conn->query("INSERT INTO visiter(visiterIp,visiterCity,visiterRegion,visiterCountry,visiterPostal,visiterLatitude,visiterLongitude,createdAt)VALUES('$visiterIp','$visiterCity','$visiterRegion','$visiterCountry',$visiterPostal,$visiterLatitude,$visiterLongitude,'$createdAt')");
-} 
-// If the visitor's IP is already in the database, update the existing row
-else {
-    $conn->query("UPDATE visiter SET visiterCity = '$visiterCity', visiterRegion = '$visiterRegion', visiterCountry = '$visiterCountry', visiterPostal = $visiterPostal, visiterLatitude = $visiterLatitude, visiterLongitude = $visiterLongitude ,createdAt = '$createdAt' WHERE visiterIp = '$visiterIp'");
+if (!$exists) {
+    $stmt = $conn->prepare("INSERT INTO visiter(visiterIp,visiterCity,visiterRegion,visiterCountry,visiterPostal,visiterLatitude,visiterLongitude,createdAt) VALUES(?,?,?,?,?,?,?,?)");
+    $stmt->bind_param("sssssdds", $visiterIp, $visiterCity, $visiterRegion, $visiterCountry, $visiterPostal, $visiterLatitude, $visiterLongitude, $createdAt);
+} else {
+    $stmt = $conn->prepare("UPDATE visiter SET visiterCity = ?, visiterRegion = ?, visiterCountry = ?, visiterPostal = ?, visiterLatitude = ?, visiterLongitude = ?, createdAt = ? WHERE visiterIp = ?");
+    $stmt->bind_param("ssssddss", $visiterCity, $visiterRegion, $visiterCountry, $visiterPostal, $visiterLatitude, $visiterLongitude, $createdAt, $visiterIp);
 }
+$stmt->execute();
+$stmt->close();
