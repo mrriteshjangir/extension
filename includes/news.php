@@ -1,4 +1,5 @@
 <?php
+$rapidApiKey = (string) getenv('RAPIDAPI_KEY');
 // Initialize a cURL session
 $curl = curl_init();
 
@@ -17,18 +18,18 @@ curl_setopt_array($curl, [
   CURLOPT_CUSTOMREQUEST => "GET",
   CURLOPT_HTTPHEADER => [
     "X-RapidAPI-Host: free-news.p.rapidapi.com",
-    "X-RapidAPI-Key: b38d3b9229msh8b4e8d7853ed965p1638d5jsn582f432bf36f"
+    "X-RapidAPI-Key: " . $rapidApiKey
   ],
 ]);
 
 // Execute the cURL session and store the response
-$response = curl_exec($curl);
+$response = $rapidApiKey !== '' ? curl_exec($curl) : false;
 
 // Check for errors
 $err = curl_error($curl);
 
 // Close the cURL session
-curl_close($curl);
+unset($curl);
 
 // If there's an error, display it. Otherwise, display the news data
 if ($err) {
@@ -44,7 +45,7 @@ if ($err) {
   $defaultImg = 'https://upload.wikimedia.org/wikipedia/commons/d/d1/Image_not_available.png';
 
   // Loop through each article and create the HTML markup for the news carousel
-  foreach ($NewsData->articles as $News) {
+  foreach (($NewsData->articles ?? []) as $News) {
 
     // Set the active class for the first news item
     $active_class = "";
